@@ -1,0 +1,42 @@
+# Project-local toolchains, SDK packages, downloads, and ADB keys
+/.tooling/
+/android-sdk/
+/sdk/
+/downloads/
+
+# Gradle caches and generated build outputs
+/.gradle/
+**/.gradle/
+/build/
+**/build/
+/out/
+**/out/
+
+# Android Studio and machine-local SDK configuration
+/.idea/
+*.iml
+local.properties
+**/local.properties
+
+# Local environment, secrets, signing material, and device-specific data
+/.env
+/.env.*
+!/.env.example
+/.local/
+/.devices/
+/device-data/
+/device-identifiers.*
+/adb-devices*
+*.jks
+*.keystore
+
+# Runtime diagnostics and captures
+*.log
+core
+core.*
+/captures/
+
+# Common OS/editor noise
+.DS_Store
+*~
+*.swp

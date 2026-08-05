@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+adb_path="${project_root}/.tooling/android-sdk/platform-tools/adb"
+adb_state="${project_root}/.tooling/adb-home/.android"
+adb_tmp="${project_root}/.tooling/adb-tmp"
+
+if [[ ! -x "${adb_path}" ]]; then
+  echo "Project-local adb is missing: ${adb_path}" >&2
+  exit 1
+fi
+
+if ! command -v bwrap >/dev/null 2>&1; then
+  echo "bubblewrap (bwrap) is required to isolate adb state inside .tooling/." >&2
+  exit 1
+fi
+
+mkdir -p "${adb_state}" "${adb_tmp}"
+
+# adb 37 initializes /home/deck/.android before processing arguments. Give it a
+# disposable home view so keys and daemon state remain under this project.
+exec bwrap \
+  --ro-bind / / \
+  --tmpfs /home/deck \
+  --dir /home/deck/.android \
+  --bind "${adb_state}" /home/deck/.android \
+  --dir /home/deck/project \
+  --bind "${project_root}" /home/deck/project \
+  --bind "${adb_tmp}" /tmp \
+  --dev-bind /dev /dev \
+  --chdir /home/deck/project \
+  /home/deck/project/.tooling/android-sdk/platform-tools/adb "$@"
