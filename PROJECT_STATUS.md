@@ -102,6 +102,20 @@ The receiver will display a fresh ephemeral pairing code/session token and liste
 - The S21+ is the primary pilot sender, and the S20 5G remains required for compatibility acceptance.
 - AccessibilityService and gesture injection must not be implemented during the video-only milestone.
 
+## Sender session wake and lock policy
+
+The following behavior is required for the future implementation but is documentation-only at this checkpoint:
+
+- An authenticated active streaming session must prevent the sender phone from automatically sleeping, locking, suspending capture, or interrupting its network connection.
+- An accepted remote touch from the Fire must reset applicable session and inactivity tracking.
+- Wake protection must be acquired only while a session is authenticated and active.
+- Wake protection must be released on stop, disconnect, failure, or a bounded session timeout.
+- The implementation must not change the user's global screen-timeout setting.
+- The implementation must not inject periodic fake touches to keep the device awake.
+- Manual power-button locking must continue to work and must not be overridden by session wake protection.
+- The application must not automatically wake or unlock a phone that the user deliberately locked.
+- Final acceptance must prove that streaming continues beyond the phone's configured automatic screen timeout and that normal automatic timeout behavior resumes after streaming stops.
+
 ## Connected-device preflight
 
 USB vendor enumeration and authorized ADB queries confirm one Amazon/Lab126 Fire device and one Samsung Galaxy device. Exactly two devices were visible and authorized during preflight. Their serial numbers and ADB transport IDs were used only transiently and were not written to tracked files.

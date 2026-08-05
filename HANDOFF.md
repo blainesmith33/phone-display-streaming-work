@@ -78,6 +78,20 @@ The initial transport is a dependency-free, framed `TCP_NODELAY` session over Ja
 
 Future Fire-side interaction will capture taps, long presses, swipes, and drag gestures, normalize coordinates to the actual video rectangle excluding letterboxing, and send them over the authenticated low-latency control channel. The phone will reproduce only approved gestures using a narrowly configured mechanism. The S21+ is the pilot and the S20 5G is the acceptance device. Do not add AccessibilityService or gesture injection in this milestone.
 
+## Required sender wake and lock behavior
+
+This is a future implementation requirement; no wake or lock code exists at this checkpoint.
+
+- During an authenticated active streaming session, prevent automatic sleep, automatic lock, capture suspension, and network interruption caused by inactivity.
+- Accepted remote touches from the Fire reset applicable session and inactivity tracking.
+- Acquire wake protection only after authentication succeeds and while the session remains active.
+- Release all wake protection on stop, disconnect, failure, or a bounded session timeout.
+- Never change the user's global screen-timeout setting.
+- Never inject periodic fake touches as a keep-awake mechanism.
+- Preserve manual power-button locking; session wake protection must not defeat it.
+- Never automatically wake or unlock a phone that the user deliberately locked.
+- The final acceptance test must run past the configured automatic screen timeout while streaming, verify uninterrupted capture/network delivery, then stop streaming and verify normal automatic timeout behavior resumes.
+
 ## Next milestone
 
 Implement the video-only, capability-probed sender-to-receiver slice described in `PROJECT_STATUS.md`. Begin near 1280×576 at 30 fps for the S21+ landscape aspect ratio and stay within the Fire decoder's 1920×1088 limit. Audio capture, gesture injection, synchronization, adaptive bitrate, and production hardening follow only after hardware H.264 encode/decode and API-22 receiver behavior are proven on the real devices.
