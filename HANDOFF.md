@@ -2,7 +2,7 @@
 
 ## Safe resume point
 
-The repository has completed host and two-device preflight. No sender or receiver application code exists yet. The immediate task is to bootstrap a project-local Java/Android/Gradle toolchain, then begin the first implementation milestone in `PROJECT_STATUS.md`.
+The repository has completed host/device preflight, project-local toolchain bootstrap, and the empty three-module skeleton build. The next checkpoint is to install and launch the two empty apps on their assigned devices, then begin the video-only implementation.
 
 This workspace is temporarily on Steam Deck internal storage at `/home/deck/phone-display-streaming-work` while the normal external project drive is disconnected.
 
@@ -15,6 +15,7 @@ This workspace is temporarily on Steam Deck internal storage at `/home/deck/phon
 - Sender `minSdk` is API 29. One sender APK must support both Galaxy S21+ 5G and Galaxy S20 5G through runtime capability detection.
 - Receiver `minSdk` is API 22 for the Fire HD 10 (7th Generation).
 - The S20 5G is a required acceptance-test device even though it is not part of the current USB preflight.
+- Do not implement audio, AccessibilityService, or gesture injection during the video-only milestone.
 
 ## Local ADB
 
@@ -38,16 +39,37 @@ The critical receiver constraint is that the hardware decoder declares a maximum
 
 Playback audio capture on API 29+ also depends on the captured app's policy and usage type; platform availability alone does not guarantee that every game permits capture.
 
-## Toolchain work still required
+## Project-local toolchain
 
-Keep all installs local and record pinned versions/checksums when selected:
+Installed under ignored `.tooling/`:
 
-1. Install a compatible JDK under `.tooling/`.
-2. Install Android SDK command-line tools under `.tooling/android-sdk/`.
-3. Use `sdkmanager` with a project-local SDK root to install the selected compile platform and build-tools packages.
-4. Add a Gradle wrapper to the repository; keep downloaded distributions and caches under ignored `.tooling/gradle-home/`.
-5. Generate `local.properties` only as an ignored machine-local file.
+- Temurin JDK 17.0.20+8;
+- Gradle wrapper 8.11.1;
+- Android Gradle Plugin 8.9.2;
+- Android command-line tools package 15859902 / `sdkmanager` 22.0;
+- Android API 35 platform revision 2;
+- Build Tools 35.0.0;
+- Platform-Tools 37.0.1.
+
+The user explicitly reviewed and accepted the Android SDK License Agreement. Do not run blanket or automatic license-acceptance commands for any future package.
+
+Build and lint only through the local wrapper helper:
+
+```bash
+scripts/gradle-local --no-daemon clean assembleDebug
+scripts/gradle-local --no-daemon lintDebug
+```
+
+The restricted execution environment may require approval for Gradle's loopback daemon socket even with `--no-daemon`, because Gradle uses a single-use daemon. All Gradle state remains under `.tooling/gradle-home/`.
+
+The newest command-line tools cause a non-fatal SDK XML v4 versus AGP parser v3 warning. Both assembly and lint pass; do not churn tool versions solely to hide the warning.
+
+## Transport and future control
+
+The initial transport is a dependency-free, framed `TCP_NODELAY` session over Java/Android platform sockets. This avoids unproven API-22/armeabi-v7a native artifacts. Authenticate with a fresh receiver nonce and HMAC-SHA-256 proof derived from the ephemeral pairing code/token before accepting capabilities, media, or control messages; compare proofs in constant time and enforce payload limits and timeouts. Manual IP entry is acceptable and no cloud/relay path is allowed.
+
+Future Fire-side interaction will capture taps, long presses, swipes, and drag gestures, normalize coordinates to the actual video rectangle excluding letterboxing, and send them over the authenticated low-latency control channel. The phone will reproduce only approved gestures using a narrowly configured mechanism. The S21+ is the pilot and the S20 5G is the acceptance device. Do not add AccessibilityService or gesture injection in this milestone.
 
 ## Next milestone
 
-Implement the video-only, capability-probed sender-to-receiver vertical slice described in `PROJECT_STATUS.md`. Audio capture, synchronization, adaptive bitrate, and production hardening follow only after hardware H.264 encode/decode and API-22 receiver behavior are proven on the real devices.
+First install and launch each empty debug APK on its correct authorized device and checkpoint that result. Then implement the video-only, capability-probed sender-to-receiver slice described in `PROJECT_STATUS.md`. Audio capture, gesture injection, synchronization, adaptive bitrate, and production hardening follow only after hardware H.264 encode/decode and API-22 receiver behavior are proven on the real devices.

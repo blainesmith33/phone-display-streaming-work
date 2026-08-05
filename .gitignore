@@ -11,6 +11,8 @@
 **/build/
 /out/
 **/out/
+*.apk
+*.aab
 
 # Android Studio and machine-local SDK configuration
 /.idea/

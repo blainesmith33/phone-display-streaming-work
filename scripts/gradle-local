@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+jdk_root="${project_root}/.tooling/jdk-17"
+sdk_root="${project_root}/.tooling/android-sdk"
+gradle_state="${project_root}/.tooling/gradle-home"
+android_user_state="${project_root}/.tooling/android-user-home"
+
+if [[ ! -x "${jdk_root}/bin/java" ]]; then
+    echo "Project-local JDK is missing: ${jdk_root}" >&2
+    exit 1
+fi
+
+if [[ ! -f "${sdk_root}/platforms/android-35/android.jar" ]]; then
+    echo "Project-local Android API 35 platform is missing: ${sdk_root}" >&2
+    exit 1
+fi
+
+if [[ ! -x "${project_root}/gradlew" ]]; then
+    echo "Gradle wrapper is missing: ${project_root}/gradlew" >&2
+    exit 1
+fi
+
+mkdir -p "${gradle_state}" "${android_user_state}"
+
+export JAVA_HOME="${jdk_root}"
+export ANDROID_HOME="${sdk_root}"
+export ANDROID_SDK_ROOT="${sdk_root}"
+export ANDROID_USER_HOME="${android_user_state}"
+export GRADLE_USER_HOME="${gradle_state}"
+
+exec "${project_root}/gradlew" --project-dir "${project_root}" "$@"

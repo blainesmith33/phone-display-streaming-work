@@ -4,7 +4,7 @@ Last updated: 2026-08-05 (America/Phoenix)
 
 ## Current phase
 
-Environment and device preflight. Full application implementation has not started.
+Toolchain bootstrap and empty project skeleton are complete. The video transport, capture, and decode implementation has not started.
 
 The target is a local-first, local-network Android streaming system with two roles:
 
@@ -23,6 +23,8 @@ No device serial numbers, ADB transport IDs, IP addresses, or other device ident
 - The S20 5G is a required compatibility and acceptance-test sender before the sender application is complete.
 - Transport must work over the local network and must not depend on a cloud service.
 - Receiver video must use available hardware H.264 decoding, with fullscreen rendering and audio playback.
+- Audio and remote-touch injection are out of scope for the video-only milestone.
+- Future touch control must use an authenticated channel and coordinates normalized to the displayed video rectangle, excluding letterboxing.
 
 ## Host preflight
 
@@ -32,7 +34,7 @@ No device serial numbers, ADB transport IDs, IP addresses, or other device ident
 | Kernel | Linux 6.16.12-valve24.5-1-neptune-616-gb2f7cfe85e45 |
 | Workspace filesystem | `/dev/nvme0n1p8` |
 | Free space at preflight | 751,379,415,040 bytes (about 700 GiB) |
-| Git | Repository already initialized on `main`; preflight checkpoint created after this document was validated |
+| Git | Preflight checkpoint `6216884` preserved; toolchain/skeleton checkpoint follows this update |
 | System Java / `javac` | Not installed or not on `PATH` |
 | System Gradle | Not installed or not on `PATH` |
 | System Android SDK CLI | `sdkmanager` and `avdmanager` not installed or not on `PATH` |
@@ -42,7 +44,53 @@ No device serial numbers, ADB transport IDs, IP addresses, or other device ident
 | Platform-Tools archive | Valid ZIP; downloaded from Google's stable Linux Platform-Tools URL; SHA-256 `d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1` |
 | Host modifications | None; no `sudo` and no SteamOS system-file changes |
 
-The full build toolchain is not installed yet. Java, Android SDK command-line tools/platform packages, and a Gradle wrapper should be bootstrapped project-locally in the next phase. Gradle distributions and caches must remain in ignored project-local storage.
+## Project-local toolchain
+
+All installed tools, downloads, SDK licenses, caches, and generated artifacts are under ignored `.tooling/` or build-output paths. SteamOS was not modified and `sudo` was not used.
+
+| Component | Pinned version / details |
+| --- | --- |
+| JDK | Eclipse Temurin 17.0.20+8; SHA-256 `be7668bc030d578b83d6d5ef9221d6d6729bbbca8cf94a7d52e16ac68b5a5a35` |
+| Gradle | Wrapper and local bootstrap distribution 8.11.1; SHA-256 `f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6` |
+| Android Gradle Plugin | 8.9.2 |
+| Android command-line tools | Linux package 15859902; `sdkmanager` 22.0; SHA-256 `4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583` |
+| Compile SDK | Android API 35, platform revision 2 |
+| SDK Build Tools | 35.0.0 |
+| SDK Platform-Tools | 37.0.1 |
+| App source/target bytecode | Java 8 for API-22 compatibility; Gradle runs on JDK 17 |
+
+The user reviewed and explicitly accepted the Android SDK License Agreement before command-line tools and SDK packages were installed. No license was accepted automatically.
+
+Build with `scripts/gradle-local`, which sets the JDK, SDK, Android user state, and Gradle user home to project-local paths. `local.properties` is generated locally and ignored.
+
+The current command-line tools write SDK repository XML v4 while AGP 8.9.2's parser reports support through XML v3. Both `assembleDebug` and `lintDebug` complete successfully; retain this as a known warning and revisit only if SDK discovery becomes unreliable.
+
+## Project skeleton
+
+- `sender-phone`: Android application, `minSdk 29`, classic platform Views, no Compose or AndroidX dependency.
+- `receiver-fire`: Android application, `minSdk 22`, classic platform Views, no Compose or AndroidX dependency.
+- `stream-protocol`: Android library with `minSdk 22` and shared Java-only version, capability, frame-header, and control-message constants.
+- The shared protocol reserves a gesture message type but contains no gesture capture, AccessibilityService, or injection implementation.
+- `scripts/gradle-local --no-daemon clean assembleDebug` succeeds for all modules.
+- `scripts/gradle-local --no-daemon lintDebug` succeeds for all modules.
+- APK manifest validation confirms sender API 29 and receiver API 22 minimums.
+
+## Initial transport decision
+
+No WebRTC or other native transport dependency is adopted. API-22 and armeabi-v7a compatibility has not been proven for a suitable current WebRTC artifact, and adding it would increase first-slice risk.
+
+The first vertical slice will use Android/Java platform TCP sockets, which require no external library or native ABI artifact and are available on API 22. One `TCP_NODELAY` framed session will carry authentication, capabilities, codec configuration, video access units, keyframe requests, and health messages. This is intentionally minimal; head-of-line behavior will be measured before choosing a later media transport.
+
+The receiver will display a fresh ephemeral pairing code/session token and listen only while the user starts a session. A fresh receiver nonce and HMAC-SHA-256 proof derived from the pairing token will authenticate the sender without transmitting the raw token. The receiver must reject all other messages until a constant-time proof check succeeds, impose strict frame-size/time limits, and close failed sessions. Manual local-IP entry is acceptable. No cloud service, relay, or unauthenticated media/control processing is allowed.
+
+## Future interactive control
+
+- The Fire receiver will eventually capture taps, long presses, swipes, and drag gestures on the displayed video.
+- It will normalize gesture coordinates relative to the actual fitted video rectangle, excluding letterboxing.
+- It will send gestures over the authenticated low-latency control channel.
+- The phone will reproduce only approved gestures through a narrowly configured mechanism.
+- The S21+ is the primary pilot sender, and the S20 5G remains required for compatibility acceptance.
+- AccessibilityService and gesture injection must not be implemented during the video-only milestone.
 
 ## Connected-device preflight
 
@@ -67,14 +115,14 @@ USB vendor enumeration and authorized ADB queries confirm one Amazon/Lab126 Fire
 - Platform-Tools is project-local because the host has no ADB installation.
 - `scripts/adb-local` keeps ADB keys, logs, and other state inside ignored `.tooling/` paths. It uses `bwrap` because ADB 37 initializes the normal per-user `.android` directory before processing commands.
 - No device-preflight blocker remains. Both attached devices were authorized and inspected.
-- The missing Java, SDK command-line/build packages, and Gradle tooling block compilation until a project-local toolchain is bootstrapped.
+- The project-local Java/Android/Gradle toolchain is installed and the skeleton builds successfully.
 - The Fire decoder's 1920×1088 limit is a design constraint, not a blocker; the first video milestone must enforce decoder-safe dimensions.
 - The S20 5G is not currently attached. It is not a blocker for initial development, but it remains a mandatory acceptance gate.
-- No application modules or streaming implementation have been created.
+- Empty application modules and the shared protocol skeleton exist. Streaming implementation has not started.
 
 ## Recommended first implementation milestone
 
-After toolchain bootstrap, build a capability-probed, video-only local vertical slice:
+Build a capability-probed, video-only local vertical slice:
 
 1. Create separate sender and receiver app modules with sender `minSdk 29` and receiver `minSdk 22`.
 2. On the sender, report runtime display/orientation/refresh-rate, network, and `MediaCodec` H.264 encoder capabilities; obtain `MediaProjection` consent and encode a conservative H.264 stream without S21-specific assumptions. Normalize output to a Fire-safe ceiling, initially 1280×720 at 30 or 60 fps, before attempting 1920×1080.
