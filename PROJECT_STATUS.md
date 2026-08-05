@@ -4,7 +4,7 @@ Last updated: 2026-08-05 (America/Phoenix)
 
 ## Current phase
 
-Toolchain bootstrap and empty project skeleton are complete. The video transport, capture, and decode implementation has not started.
+Toolchain bootstrap and empty project skeleton acceptance are complete. Both empty apps build, install, launch, and remain responsive on their assigned devices. The video transport, capture, and decode implementation has not started.
 
 The target is a local-first, local-network Android streaming system with two roles:
 
@@ -34,7 +34,7 @@ No device serial numbers, ADB transport IDs, IP addresses, or other device ident
 | Kernel | Linux 6.16.12-valve24.5-1-neptune-616-gb2f7cfe85e45 |
 | Workspace filesystem | `/dev/nvme0n1p8` |
 | Free space at preflight | 751,379,415,040 bytes (about 700 GiB) |
-| Git | Preflight checkpoint `6216884` preserved; toolchain/skeleton checkpoint follows this update |
+| Git | Preflight checkpoint `6216884` and toolchain/skeleton build checkpoint `379a5f9` preserved |
 | System Java / `javac` | Not installed or not on `PATH` |
 | System Gradle | Not installed or not on `PATH` |
 | System Android SDK CLI | `sdkmanager` and `avdmanager` not installed or not on `PATH` |
@@ -74,6 +74,16 @@ The current command-line tools write SDK repository XML v4 while AGP 8.9.2's par
 - `scripts/gradle-local --no-daemon clean assembleDebug` succeeds for all modules.
 - `scripts/gradle-local --no-daemon lintDebug` succeeds for all modules.
 - APK manifest validation confirms sender API 29 and receiver API 22 minimums.
+
+### Skeleton device acceptance
+
+- The sender debug APK installed on the manufacturer-detected Samsung device and launched with Android Activity Manager status `ok` (cold-launch total time approximately 667 ms).
+- The receiver debug APK installed on the manufacturer-detected Amazon device and launched with Android Activity Manager status `ok` (launch total time approximately 429 ms).
+- ADB process/window checks confirmed both expected application packages remained running after launch.
+- The user physically verified the S21+ displayed “Sender skeleton ready / Video capture is not started.”
+- The user physically verified the Fire displayed “Receiver skeleton ready / Waiting for video implementation.”
+- Both applications were visually confirmed responsive with no crash or unexpected permission prompt.
+- APKs, build reports, local configuration, ADB state, and all device identifiers remain ignored and untracked.
 
 ## Initial transport decision
 
@@ -116,18 +126,19 @@ USB vendor enumeration and authorized ADB queries confirm one Amazon/Lab126 Fire
 - `scripts/adb-local` keeps ADB keys, logs, and other state inside ignored `.tooling/` paths. It uses `bwrap` because ADB 37 initializes the normal per-user `.android` directory before processing commands.
 - No device-preflight blocker remains. Both attached devices were authorized and inspected.
 - The project-local Java/Android/Gradle toolchain is installed and the skeleton builds successfully.
+- Empty sender and receiver applications are installed, launched, and physically accepted on their assigned devices.
 - The Fire decoder's 1920×1088 limit is a design constraint, not a blocker; the first video milestone must enforce decoder-safe dimensions.
 - The S20 5G is not currently attached. It is not a blocker for initial development, but it remains a mandatory acceptance gate.
-- Empty application modules and the shared protocol skeleton exist. Streaming implementation has not started.
+- Empty application modules and the shared protocol skeleton are accepted. Streaming implementation has not started.
 
 ## Recommended first implementation milestone
 
 Build a capability-probed, video-only local vertical slice:
 
-1. Create separate sender and receiver app modules with sender `minSdk 29` and receiver `minSdk 22`.
-2. On the sender, report runtime display/orientation/refresh-rate, network, and `MediaCodec` H.264 encoder capabilities; obtain `MediaProjection` consent and encode a conservative H.264 stream without S21-specific assumptions. Normalize output to a Fire-safe ceiling, initially 1280×720 at 30 or 60 fps, before attempting 1920×1080.
-3. Send the stream over a simple local-network transport with explicit framing and reconnect behavior.
-4. On the Fire tablet, report H.264 decoder capabilities, decode through `MediaCodec` to a fullscreen `Surface`, and measure startup latency, sustained frame delivery, and thermal stability.
-5. Keep game-audio capture out of this first slice, but validate the sender's API-29 playback-capture eligibility and codec support before designing the synchronized audio path.
+1. Extend the accepted sender and receiver modules while preserving sender `minSdk 29`, receiver `minSdk 22`, and shared protocol API-22 compatibility.
+2. On the sender, report runtime display/orientation/refresh-rate, network, and `MediaCodec` H.264 encoder capabilities; obtain `MediaProjection` consent and encode a conservative H.264 stream without S21-specific assumptions. Normalize output to a Fire-safe ceiling, initially near 1280×576 at 30 fps for the S21+ landscape aspect ratio, before attempting 1920×1080.
+3. Send the stream over the authenticated framed local-network transport with explicit configuration, keyframe, limit, timeout, and reconnect behavior.
+4. On the Fire tablet, report H.264 decoder capabilities, decode through `MediaCodec` to a fullscreen `Surface`, preserve aspect ratio, and measure startup latency, sustained frame delivery, and thermal stability.
+5. Keep game-audio capture and remote-touch injection out of this slice.
 
 This milestone de-risks the API-22 receiver and hardware codec path before audio synchronization and production transport complexity are added.

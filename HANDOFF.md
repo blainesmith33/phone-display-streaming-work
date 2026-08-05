@@ -2,7 +2,7 @@
 
 ## Safe resume point
 
-The repository has completed host/device preflight, project-local toolchain bootstrap, and the empty three-module skeleton build. The next checkpoint is to install and launch the two empty apps on their assigned devices, then begin the video-only implementation.
+The repository has completed host/device preflight, project-local toolchain bootstrap, the empty three-module build, and physical install/launch acceptance on both assigned devices. Video implementation has not started. Resume with the authenticated, capability-probed video-only milestone only when requested.
 
 This workspace is temporarily on Steam Deck internal storage at `/home/deck/phone-display-streaming-work` while the normal external project drive is disconnected.
 
@@ -64,6 +64,14 @@ The restricted execution environment may require approval for Gradle's loopback 
 
 The newest command-line tools cause a non-fatal SDK XML v4 versus AGP parser v3 warning. Both assembly and lint pass; do not churn tool versions solely to hide the warning.
 
+## Skeleton acceptance result
+
+- Sender debug APK: installed on the Galaxy S21+ and launched successfully; the user confirmed the expected skeleton text, responsiveness, and no unexpected prompt.
+- Receiver debug APK: installed on the Fire HD 10 and launched successfully; the user confirmed the expected skeleton text, responsiveness, and no unexpected prompt.
+- ADB also confirmed both processes and application windows remained present after launch.
+- Toolchain/skeleton build checkpoint: `379a5f9`.
+- The acceptance documentation checkpoint follows this update; video code is intentionally absent.
+
 ## Transport and future control
 
 The initial transport is a dependency-free, framed `TCP_NODELAY` session over Java/Android platform sockets. This avoids unproven API-22/armeabi-v7a native artifacts. Authenticate with a fresh receiver nonce and HMAC-SHA-256 proof derived from the ephemeral pairing code/token before accepting capabilities, media, or control messages; compare proofs in constant time and enforce payload limits and timeouts. Manual IP entry is acceptable and no cloud/relay path is allowed.
@@ -72,4 +80,4 @@ Future Fire-side interaction will capture taps, long presses, swipes, and drag g
 
 ## Next milestone
 
-First install and launch each empty debug APK on its correct authorized device and checkpoint that result. Then implement the video-only, capability-probed sender-to-receiver slice described in `PROJECT_STATUS.md`. Audio capture, gesture injection, synchronization, adaptive bitrate, and production hardening follow only after hardware H.264 encode/decode and API-22 receiver behavior are proven on the real devices.
+Implement the video-only, capability-probed sender-to-receiver slice described in `PROJECT_STATUS.md`. Begin near 1280×576 at 30 fps for the S21+ landscape aspect ratio and stay within the Fire decoder's 1920×1088 limit. Audio capture, gesture injection, synchronization, adaptive bitrate, and production hardening follow only after hardware H.264 encode/decode and API-22 receiver behavior are proven on the real devices.
