@@ -57,7 +57,7 @@ Defines pairing, session state, capability negotiation, media framing, diagnosti
 - The phone sender targets Android 10 / API 29 or newer.
 - The Fire receiver must remain compatible with Android 5.1.1 / API 22.
 - The Fire hardware decoder reports a maximum H.264 coded size of 1920 x 1088.
-- The first video target is approximately 1280 x 576 at 30 FPS, preserving the Samsung phone's landscape aspect ratio.
+- The first video target is approximately 1280 x 576 at 30 FPS (initial coded frame target 1280 x 720 per HANDOFF.md, with aspect ratio preserved), preserving the Samsung phone's landscape aspect ratio.
 - Higher-quality modes, such as approximately 1920 x 864, will be evaluated after the initial stream is stable.
 - Android requires explicit user approval for every screen-capture session.
 - Applications may prohibit video capture, audio capture, or remote interaction through Android security policies.
@@ -89,12 +89,12 @@ Completed:
 - Physical sender and receiver detection through ADB
 - Hardware codec and display capability inspection
 - Sender and receiver Android API constraints
-- Project-local JDK, Gradle, Android Platform-Tools, and Android SDK planning
+- Project-local JDK, Gradle, Android Platform-Tools, and Android SDK bootstrap
+- Three-module skeleton build, installation and launch acceptance on both pilot devices
 - Git checkpoint and interruption-safe status documentation
 
 Next milestone:
 
-- Build and install an empty multi-module Android project
 - Implement a video-only H.264 vertical slice from the Galaxy S21+ to the Fire HD 10
 - Measure stability, latency, frame rate, bitrate, device load, and temperature
 
