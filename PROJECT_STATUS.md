@@ -156,3 +156,9 @@ Build a capability-probed, video-only local vertical slice:
 5. Keep game-audio capture and remote-touch injection out of this slice.
 
 This milestone de-risks the API-22 receiver and hardware codec path before audio synchronization and production transport complexity are added.
+
+## Repository audit — 2026-12-08
+
+Static review of the main branch and existing documentation. No runtime tests or local-device verification performed; historical acceptance records remain unchanged.
+
+The tracked sender and receiver activities and shared protocol types remain consistent with the documented skeleton checkpoint. Video transport, capture and decode are not yet established. README updated to reflect historical skeleton acceptance; next milestone remains video-only, with S20 compatibility acceptance pending.
